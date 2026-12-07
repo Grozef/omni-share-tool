@@ -77,6 +77,23 @@ services:
     networks:
       - socialpulse
 
+  # tâches planifiées de routes/console.php (purge des médias non rattachés)
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: socialpulse_scheduler
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    command: php artisan schedule:work
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - socialpulse
+
   reverb:
     build:
       context: ./backend

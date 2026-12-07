@@ -17,7 +17,7 @@ L'autorisation OAuth est ecrite a la main dans `PlatformController` et le modele
 
 | Dossier | Contenu |
 |---|---|
-| `backend/` | API Laravel : `app/`, `config/`, `database/`, `routes/api.php`, `tests/` |
+| `backend/` | API Laravel : `app/`, `config/`, `database/`, `routes/api.php`, `routes/console.php` (purge quotidienne des médias non rattachés depuis 24 h, service `scheduler`), `tests/` |
 | `frontend/` | Client Ionic / Vue 3 en TypeScript |
 | `docker/` | Configuration nginx |
 | `docker-compose.yml` | Orchestration des services |

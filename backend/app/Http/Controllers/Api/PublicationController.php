@@ -9,7 +9,9 @@ use App\Models\Publication;
 use App\Models\PublicationResult;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PublicationController extends Controller
 {
@@ -29,28 +31,33 @@ class PublicationController extends Controller
             'scheduled_at' => 'nullable|date|after:now',
         ]);
 
-        $publication = Publication::create([
-            'user_id'      => auth()->id(),
-            'caption'      => $data['caption'] ?? null,
-            'hashtags'     => $data['hashtags'] ?? [],
-            'platforms'    => $data['platforms'],
-            'scheduled_at' => $data['scheduled_at'] ?? null,
-            'status'       => 'pending',
-        ]);
-
-        // Attach media if provided
-        if (!empty($data['media_id'])) {
-            MediaFile::where('id', $data['media_id'])->update(['publication_id' => $publication->id]);
-        }
-
-        // Initialize result records
-        foreach ($data['platforms'] as $platform) {
-            PublicationResult::create([
-                'publication_id' => $publication->id,
-                'platform'       => $platform,
-                'status'         => 'pending',
+        $publication = DB::transaction(function () use ($data) {
+            $publication = Publication::create([
+                'user_id'      => auth()->id(),
+                'caption'      => $data['caption'] ?? null,
+                'hashtags'     => $data['hashtags'] ?? [],
+                'platforms'    => $data['platforms'],
+                'scheduled_at' => $data['scheduled_at'] ?? null,
+                'status'       => 'pending',
             ]);
-        }
+
+            // Attach media if provided ; 0 ligne = média purgé (model:prune) depuis la validation : tout est annulé
+            if (!empty($data['media_id'])
+                && MediaFile::where('id', $data['media_id'])->update(['publication_id' => $publication->id]) === 0) {
+                throw ValidationException::withMessages(['media_id' => 'The selected media no longer exists.']);
+            }
+
+            // Initialize result records
+            foreach ($data['platforms'] as $platform) {
+                PublicationResult::create([
+                    'publication_id' => $publication->id,
+                    'platform'       => $platform,
+                    'status'         => 'pending',
+                ]);
+            }
+
+            return $publication;
+        });
 
         // Dispatch immediately or at scheduled time
         $delay = $publication->scheduled_at
