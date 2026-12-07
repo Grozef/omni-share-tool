@@ -129,7 +129,7 @@ class MediaController extends Controller
 
     public function convertToVideo(Request $request, int $id): JsonResponse
     {
-        $media = MediaFile::findOrFail($id);
+        $media = MediaFile::ownedBy($request->user()->id)->findOrFail($id);
 
         $request->validate([
             'duration'    => 'nullable|integer|in:15,30,60',
@@ -151,9 +151,9 @@ class MediaController extends Controller
         return response()->json(['message' => 'Video conversion queued', 'media_id' => $media->id]);
     }
 
-    public function preview(int $id): JsonResponse
+    public function preview(Request $request, int $id): JsonResponse
     {
-        $media = MediaFile::findOrFail($id);
+        $media = MediaFile::ownedBy($request->user()->id)->findOrFail($id);
 
         return response()->json([
             'id'            => $media->id,

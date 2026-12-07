@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,6 +30,12 @@ class MediaFile extends Model
     public function publication()
     {
         return $this->belongsTo(Publication::class);
+    }
+
+    // Pas de user_id sur media_files : le propriétaire est celui de la publication
+    public function scopeOwnedBy(Builder $query, int $userId): Builder
+    {
+        return $query->whereHas('publication', fn (Builder $q) => $q->where('user_id', $userId));
     }
 
     public function getOriginalUrlAttribute(): ?string

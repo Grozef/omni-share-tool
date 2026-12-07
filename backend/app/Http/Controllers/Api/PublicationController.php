@@ -9,6 +9,7 @@ use App\Models\Publication;
 use App\Models\PublicationResult;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PublicationController extends Controller
 {
@@ -20,7 +21,14 @@ class PublicationController extends Controller
             'hashtags.*'   => 'string|max:100',
             'platforms'    => 'required|array|min:1',
             'platforms.*'  => 'in:facebook,instagram,snapchat,tiktok,youtube,pinterest',
-            'media_id'     => 'nullable|exists:media_files,id',
+            'media_id'     => [
+                'nullable',
+                // seul un média d'une publication de l'utilisateur peut être rattaché
+                Rule::exists('media_files', 'id')->where(fn ($q) => $q->whereIn(
+                    'publication_id',
+                    Publication::select('id')->where('user_id', auth()->id())
+                )),
+            ],
             'scheduled_at' => 'nullable|date|after:now',
         ]);
 
