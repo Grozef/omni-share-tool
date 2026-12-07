@@ -82,19 +82,20 @@ class MediaController extends Controller
         int $totalChunks,
         string $type
     ): JsonResponse {
-        $chunkPath = "media/chunks/{$uploadId}/{$chunkIndex}";
-        Storage::put($chunkPath, $request->file('file')->get());
+        // Morceaux rangés par utilisateur : un upload_id connu d'un autre ne permet ni d'y ajouter ni de le terminer
+        $chunkDir = "media/chunks/{$request->user()->id}/{$uploadId}";
+        Storage::put("{$chunkDir}/{$chunkIndex}", $request->file('file')->get());
 
         if ($chunkIndex + 1 < $totalChunks) {
             return response()->json(['upload_id' => $uploadId, 'chunk' => $chunkIndex, 'status' => 'partial']);
         }
 
         // All chunks received — assemble ($uploadId est un UUID validé : chemins sans traversée)
-        $assembledPath = "media/chunks/{$uploadId}/assembled";
+        $assembledPath = "{$chunkDir}/assembled";
 
         $out = fopen(Storage::path($assembledPath), 'wb');
         for ($i = 0; $i < $totalChunks; $i++) {
-            fwrite($out, Storage::get("media/chunks/{$uploadId}/{$i}"));
+            fwrite($out, Storage::get("{$chunkDir}/{$i}"));
         }
         fclose($out);
 
@@ -103,17 +104,18 @@ class MediaController extends Controller
         $ext = self::ALLOWED_MIMES[$mime] ?? null;
 
         if ($ext === null) {
-            Storage::deleteDirectory("media/chunks/{$uploadId}");
+            Storage::deleteDirectory($chunkDir);
 
             return response()->json(['error' => 'Unsupported media type'], 422);
         }
 
         $type = str_starts_with($mime, 'video/') ? 'video' : 'image';
-        $finalPath = "media/originals/{$uploadId}.{$ext}";
+        // nom tiré par le serveur : un upload_id réutilisé n'écrase plus l'original d'un autre
+        $finalPath = 'media/originals/' . Str::uuid() . ".{$ext}";
         Storage::move($assembledPath, $finalPath);
 
         // Cleanup chunks
-        Storage::deleteDirectory("media/chunks/{$uploadId}");
+        Storage::deleteDirectory($chunkDir);
 
         $media = MediaFile::create([
             'user_id'        => $request->user()->id,
