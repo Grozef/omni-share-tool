@@ -62,6 +62,7 @@ class MediaController extends Controller
         $path = $file->store('media/originals', 'public');
 
         $media = MediaFile::create([
+            'user_id'        => $request->user()->id,
             'publication_id' => $request->input('publication_id'),
             'type'           => $type,
             'original_path'  => $path,
@@ -115,6 +116,7 @@ class MediaController extends Controller
         Storage::deleteDirectory("media/chunks/{$uploadId}");
 
         $media = MediaFile::create([
+            'user_id'        => $request->user()->id,
             'publication_id' => $request->input('publication_id'),
             'type'           => $type,
             'original_path'  => $finalPath,
@@ -134,7 +136,8 @@ class MediaController extends Controller
         $request->validate([
             'duration'    => 'nullable|integer|in:15,30,60',
             'platform'    => 'nullable|string',
-            'audio_path'  => 'nullable|string',
+            // pistes de media/audio/ seulement : les uploads (media/originals, media/chunks) restent hors d'atteinte
+            'audio_path'  => ['nullable', 'string', 'regex:#^media/audio/[A-Za-z0-9_-]+\.(mp3|m4a|aac|wav|ogg)$#D'],
         ]);
 
         if (!$media->isImage()) {

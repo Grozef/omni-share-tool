@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 class MediaFile extends Model
 {
     protected $fillable = [
+        'user_id',
         'publication_id',
         'type',
         'original_path',
@@ -32,10 +33,14 @@ class MediaFile extends Model
         return $this->belongsTo(Publication::class);
     }
 
-    // Pas de user_id sur media_files : le propriétaire est celui de la publication
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function scopeOwnedBy(Builder $query, int $userId): Builder
     {
-        return $query->whereHas('publication', fn (Builder $q) => $q->where('user_id', $userId));
+        return $query->where('user_id', $userId);
     }
 
     public function getOriginalUrlAttribute(): ?string

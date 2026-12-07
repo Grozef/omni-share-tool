@@ -23,11 +23,8 @@ class PublicationController extends Controller
             'platforms.*'  => 'in:facebook,instagram,snapchat,tiktok,youtube,pinterest',
             'media_id'     => [
                 'nullable',
-                // seul un média d'une publication de l'utilisateur peut être rattaché
-                Rule::exists('media_files', 'id')->where(fn ($q) => $q->whereIn(
-                    'publication_id',
-                    Publication::select('id')->where('user_id', auth()->id())
-                )),
+                // seul un média de l'utilisateur peut être rattaché
+                Rule::exists('media_files', 'id')->where('user_id', auth()->id()),
             ],
             'scheduled_at' => 'nullable|date|after:now',
         ]);

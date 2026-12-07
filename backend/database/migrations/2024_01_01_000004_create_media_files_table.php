@@ -10,7 +10,9 @@ return new class extends Migration
     {
         Schema::create('media_files', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('publication_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // nullable : le média est envoyé avant la publication qui le rattache (media_id)
+            $table->foreignId('publication_id')->nullable()->constrained()->cascadeOnDelete();
             $table->enum('type', ['image', 'video', 'short_video']);
             $table->string('original_path');
             $table->string('processed_path')->nullable();
